@@ -14,9 +14,9 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--tx);
        font:15px/1.65 "Pretendard","맑은 고딕",system-ui,sans-serif}
-  .wrap{max-width:860px;margin:0 auto;padding:16px 14px 90px}
+  .wrap{max-width:880px;margin:0 auto;padding:16px 14px 110px}
 
-  header{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+  header{display:flex;align-items:center;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
   header h1{font-size:20px;margin:0;font-weight:800}
   header .sub{color:var(--dim);font-size:13px}
 
@@ -31,6 +31,8 @@
   .card h3{margin:0 0 8px;font-size:16px}
   .card .body{color:#333}
   .kw{background:#eef4ff;color:#1d4ed8;border-radius:6px;padding:1px 6px;font-weight:700}
+  .key{display:inline-block;background:#1f2937;color:#fff;border-radius:6px;padding:1px 7px;
+       font-size:12.5px;font-weight:700;letter-spacing:.3px}
 
   .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;
        padding:10px 16px;font-weight:700;cursor:pointer;font-size:14px}
@@ -57,6 +59,31 @@
   .muted{color:var(--dim);font-size:13px}
   .pill{display:inline-block;background:#eef1f5;border-radius:99px;padding:2px 10px;
         font-size:12px;font-weight:700;color:var(--dim)}
+
+  /* 배점표 */
+  table.pt{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+  table.pt th,table.pt td{border:1px solid var(--line);padding:7px 9px;text-align:left}
+  table.pt th{background:#f1f4f9;font-size:13px;color:#334}
+  table.pt td.n{text-align:right;font-weight:800;white-space:nowrap}
+  .scroll{overflow-x:auto}
+
+  /* 실습 세트 체크리스트 */
+  .setbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .setbtn{padding:8px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+          cursor:pointer;font-weight:700;font-size:13.5px;color:var(--dim)}
+  .setbtn.on{background:#111827;border-color:#111827;color:#fff}
+  .step{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:11px;
+        padding:11px 13px;margin-bottom:8px;background:var(--card);cursor:pointer}
+  .step:hover{border-color:var(--pri)}
+  .step.done{background:#f2fbf6;border-color:#bfe6cf}
+  .step .bx{flex:0 0 22px;height:22px;border:2px solid #cbd3dd;border-radius:6px;margin-top:2px;
+            display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;font-weight:900}
+  .step.done .bx{background:var(--ok);border-color:var(--ok)}
+  .step .st{flex:1}
+  .step .st b{display:block;font-size:15px}
+  .step .st span{display:block;color:var(--dim);font-size:13.5px;margin-top:2px}
+  .setnote{background:#fffbeb;border:1px solid #fde68a;border-radius:11px;padding:11px 14px;
+           font-size:13.5px;color:#78350f;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -70,6 +97,7 @@
   <div class="tabs">
     <button class="tab on" data-view="learn">📖 배우기</button>
     <button class="tab"    data-view="practice">✏️ 연습 8문항</button>
+    <button class="tab"    data-view="sets">🧪 실습 세트</button>
     <button class="tab"    data-view="exam">🏁 종합시험 20문항</button>
     <button class="tab"    data-view="wrong">📕 오답노트</button>
   </div>
@@ -79,41 +107,358 @@
 
 <script>
 /* ══════════════════════════════════════════════════════════════
-   ITQ 파워포인트
+   ITQ 파워포인트 — 한글파워포인트(과목코드 1142) 실기 대비 학습도구
    규약: https://github.com/hongyul67-cpu/links/blob/master/CONVENTIONS.md
-   고칠 곳은 아래 LEARN / QUESTIONS 두 배열뿐입니다.
+   자료 근거: ITQ 파워포인트 교재의 출제유형 01~07 구성 · 출제예상 모의고사 문제지의
+             수험자 유의사항 · 답안 작성요령 · 슬라이드별 배점(60/40/60/60/80/100/100)
    ══════════════════════════════════════════════════════════════ */
 
 /* ── 1) 배우기 — 정답을 다 보여 주는 단계. 테스트보다 반드시 앞에 ── */
 const LEARN = [
-  { unit:'1단원', t:'첫 번째 개념', body:
-    '교과서 표현을 그대로 쓰고, 필요하면 짧은 보충만 덧붙입니다. ' +
-    '핵심어는 <span class="kw">이렇게</span> 강조합니다.' },
-  { unit:'1단원', t:'두 번째 개념', body:
-    '그림이 필요하면 <b>SVG 를 직접 그려</b> 넣습니다(외부 이미지 링크는 깨집니다).' },
+  { unit:'시험 개요', t:'ITQ 파워포인트는 이렇게 생겼습니다', body:
+    '과목 <span class="kw">한글파워포인트</span> · 과목코드 <span class="kw">1142</span> · 시험시간 <span class="kw">60분</span> · ' +
+    '총점 <span class="kw">500점</span>.<br>' +
+    '<b>슬라이드 여섯 장</b>을 만드는 것이 시험 전부입니다. 슬라이드마다 만드는 것이 정해져 있습니다.' +
+    '<div class="scroll"><table class="pt">' +
+    '<tr><th>구분</th><th>만드는 것</th><th>배점</th></tr>' +
+    '<tr><td>전체구성</td><td>슬라이드 크기 · 슬라이드 마스터 · 슬라이드 번호</td><td class="n">60점</td></tr>' +
+    '<tr><td>슬라이드 1</td><td>표지 디자인</td><td class="n">40점</td></tr>' +
+    '<tr><td>슬라이드 2</td><td>목차 슬라이드</td><td class="n">60점</td></tr>' +
+    '<tr><td>슬라이드 3</td><td>텍스트/동영상 슬라이드</td><td class="n">60점</td></tr>' +
+    '<tr><td>슬라이드 4</td><td>표 슬라이드</td><td class="n">80점</td></tr>' +
+    '<tr><td>슬라이드 5</td><td>차트 슬라이드</td><td class="n">100점</td></tr>' +
+    '<tr><td>슬라이드 6</td><td>도형 슬라이드</td><td class="n">100점</td></tr>' +
+    '<tr><th colspan="2">합계</th><th style="text-align:right">500점</th></tr>' +
+    '</table></div>' +
+    '<div style="margin-top:8px">뒤로 갈수록 배점이 커집니다. <b>차트와 도형이 각각 100점</b>이라 여기서 시간을 벌어야 합니다.</div>' },
+
+  { unit:'유형 01 · 전체구성', t:'답안 작성요령 — 파워포인트만의 규칙', body:
+    '· 슬라이드의 크기는 <span class="kw">A4 Paper</span> 로 설정합니다.<br>' +
+    '· 슬라이드의 총 개수는 <b>6개</b>이며, 슬라이드 1부터 순서대로 <b>문제와 세부조건대로</b> 작업합니다.<br>' +
+    '· 별도의 지시사항이 없으면 ≪출력형태≫를 참조해 글꼴색은 <b>검정 또는 흰색</b>으로 하고, ' +
+    '기타사항은 전체적인 균형을 고려합니다.<br>' +
+    '· 도형·개체에 <b>출력형태와 다른 스타일(그림자·외곽선 등)을 적용하면 감점</b>됩니다. ' +
+    '멋있게 꾸미는 시험이 아닙니다.<br>' +
+    '· <b>슬라이드 번호</b>를 넣습니다(슬라이드 1에는 생략).<br>' +
+    '· 2~6번 슬라이드의 <b>제목 도형과 하단 로고</b>는 <b>슬라이드 마스터</b>를 이용해 만듭니다(슬라이드 1에는 생략).<br>' +
+    '· <b>문제와 세부조건, 세부조건 번호(점선원)는 입력하지 않습니다.</b><br>' +
+    '· 각 개체의 위치는 오른쪽 ≪출력형태≫ 슬라이드와 같게 구성합니다.<br>' +
+    '· <b>각 슬라이드를 각각의 파일로 저장하면 실격</b>입니다. 파일 하나에 여섯 장입니다.<br>' +
+    '· 파일명은 「수험번호-성명」(예: 12345678-홍길동.pptx), 저장 위치는 <span class="kw">내 PC\\문서\\ITQ</span>.' },
+
+  { unit:'유형 01 · 전체구성', t:'슬라이드 마스터가 왜 60점짜리인가', body:
+    '2~6번 슬라이드의 <b>제목 도형·하단 로고·슬라이드 번호</b>는 다섯 장에 똑같이 들어갑니다.<br>' +
+    '이것을 슬라이드마다 따로 그리면 위치가 조금씩 어긋나고, 시간도 다섯 배 걸립니다.<br>' +
+    '<b>슬라이드 마스터에 한 번만</b> 만들어 두면 다섯 장에 그대로 적용됩니다. 조건에도 마스터를 쓰라고 못박혀 있습니다.<br><br>' +
+    '마스터에 넣는 것<br>' +
+    '· <b>제목 도형</b> — 도형 위에 제목 글상자를 얹고, 글꼴·크기·색·가운데 맞춤·<b>도형(선 없음)</b> 까지 조건대로<br>' +
+    '· <b>하단 로고</b> — 지정된 그림을 넣고 <b>배경(회색)을 투명색으로 설정</b><br>' +
+    '· <b>슬라이드 번호</b><br><br>' +
+    '[보기] → 슬라이드 마스터 에서 작업하고, 끝나면 <b>마스터 보기 닫기</b>를 누릅니다.' },
+
+  { unit:'유형 02 · 슬라이드 1', t:'표지 디자인 (40점)', body:
+    '도형·워드아트·그림 세 가지로 만듭니다. 슬라이드 1에는 <b>마스터의 제목·로고·번호가 없어야</b> 합니다.<br><br>' +
+    '① <b>도형 편집</b> — 도형에 <b>그림 채우기</b>(지정된 그림, 투명도 지정) + 도형 효과(예: 부드러운 가장자리 5포인트)<br>' +
+    '② <b>워드아트 삽입</b> — <b>변환</b>(예: 삼각형·위로), 글꼴, <b>텍스트 반사</b>(예: 근접 반사, 터치)<br>' +
+    '③ <b>그림 삽입</b> — 로고 그림을 넣고 <b>배경(회색) 투명색으로 설정</b><br><br>' +
+    '<b>투명색 설정</b>은 그림을 고른 뒤 [그림 서식] → 색 → <b>투명한 색 설정</b> 으로 하고, 없앨 색(회색)을 클릭합니다.' },
+
+  { unit:'유형 03 · 슬라이드 2', t:'목차 슬라이드 (60점)', body:
+    '· 도형을 이용해 목차 항목을 만듭니다(글꼴·크기 지정, <b>도형 선 없음</b>).<br>' +
+    '· 항목 하나를 만들어 놓고 <b>복사</b>해서 개수를 맞춥니다. 하나씩 그리면 위치가 어긋납니다.<br>' +
+    '· <b>텍스트에 하이퍼링크</b>를 겁니다 — 대개 「<b>슬라이드 6</b>」으로 이동하게 합니다 ' +
+    '(이 문서의 다른 위치 → 슬라이드 고르기).<br>' +
+    '· <b>그림 삽입 + 자르기</b> — 지정된 그림을 넣고 필요한 부분만 남깁니다.<br><br>' +
+    '<b>하이퍼링크는 도형이 아니라 「텍스트」에 걸라</b>고 지시되는 경우가 많습니다. 조건 문장을 그대로 읽으세요.' },
+
+  { unit:'유형 04 · 슬라이드 3', t:'텍스트/동영상 슬라이드 (60점)', body:
+    '· <b>글머리 기호</b>를 지정된 두 종류(예: ◆, ➢)로 씁니다.<br>' +
+    '· 두 문단의 <b>글꼴·크기·굵기·줄 간격</b>이 각각 따로 지시됩니다 ' +
+    '(예: ◆문단 굴림 24pt 굵게 줄간격 1.5줄 / ➢문단 굴림 20pt 줄간격 1.5줄).<br>' +
+    '· 위쪽은 영문, 아래쪽은 한글 내용이 나옵니다. <b>오탈자 없이</b> 옮겨 적습니다.<br>' +
+    '· <b>동영상 삽입</b> — 지정된 파일을 넣고 <b>자동 실행</b>과 <b>반복 재생</b>을 설정합니다 ' +
+    '([재생] 탭의 시작:자동 실행, 반복 재생 체크).<br><br>' +
+    '글머리 기호는 [홈] → 글머리 기호 → 글머리 기호 및 번호 매기기 → <b>사용자 지정</b> 에서 문자표로 고릅니다.' },
+
+  { unit:'유형 05 · 슬라이드 4', t:'표 슬라이드 (80점)', body:
+    '· <b>도형과 표</b>를 함께 씁니다. 표만 넣으면 출력형태와 달라집니다.<br>' +
+    '· <b>상단 도형</b> — 대개 <b>도형 두 개를 겹쳐 조합</b>해 만듭니다.<br>' +
+    '· <b>좌측 도형</b> — 그라데이션 효과(예: 선형 아래쪽)<br>' +
+    '· <b>테이블 디자인 [표 스타일]</b> — 지정된 테마 스타일을 그대로 고릅니다(예: 테마 스타일 1 – 강조 2).<br>' +
+    '· 글꼴·크기는 조건대로(예: 돋움 18pt).<br><br>' +
+    '표 안의 글자를 <b>세로 가운데</b>에 두려면 [레이아웃] → 세로 가운데 맞춤 을 씁니다.' },
+
+  { unit:'유형 06 · 슬라이드 5', t:'차트 슬라이드 (100점)', body:
+    '가장 배점이 큰 두 장 중 하나입니다. 조건이 여러 겹이라 <b>번호 순서대로</b> 처리합니다.<br>' +
+    '① 차트 종류 — 대개 <b>묶은 세로 막대형</b>, 글꼴·<b>외곽선</b> 지정<br>' +
+    '② <b>차트 제목</b> — 글꼴·굵기·크기 + 채우기(흰색) + 테두리 + 그림자(예: 오프셋 아래쪽)<br>' +
+    '③ <b>차트 영역</b> 채우기 / <b>그림 영역</b> 채우기 — 서로 다른 색이 지시됩니다<br>' +
+    '④ <b>데이터 서식</b> — 한 계열만 <b>표식이 있는 꺾은선형</b>으로 바꾸고 <b>보조 축</b>으로 지정<br>' +
+    '⑤ <b>값 표시</b> — 지시된 계열에만 값을 표시합니다(전체에 켜면 감점)<br>' +
+    '⑥ <b>도형 삽입</b> — 지정된 스타일(예: 미세 효과 – 파랑, 강조 1)과 글꼴로<br><br>' +
+    '차트 아래에 <b>데이터 표</b>가 보이는 출력형태가 자주 나옵니다. [차트 요소] → 데이터 표 로 켭니다.' },
+
+  { unit:'유형 06 · 슬라이드 5', t:'보조 축이 무엇인지', body:
+    '한 차트에 <b>단위가 아주 다른 두 자료</b>(예: 4.6 과 17.7, 또는 500 과 1,102,900)를 함께 그리면 ' +
+    '작은 쪽이 바닥에 붙어 보이지 않습니다.<br>' +
+    '그래서 한 계열을 <b>꺾은선형</b>으로 바꾸고 <b>오른쪽에 눈금을 하나 더</b> 세웁니다. 이 오른쪽 눈금이 <b>보조 축</b>입니다.<br>' +
+    '· 계열 선택 → 우클릭 → <b>계열 차트 종류 변경</b> → 그 계열만 꺾은선형 + <b>보조 축</b> 체크.' },
+
+  { unit:'유형 07 · 슬라이드 6', t:'도형 슬라이드 (100점)', body:
+    '· <b>도형과 스마트아트</b>를 함께 배치합니다(글꼴·크기 지정).<br>' +
+    '· <b>스마트아트 디자인</b> — 3차원 경사·3차원 만화 같은 <b>지정된 스타일</b>을 그대로 고릅니다.<br>' +
+    '· <b>애니메이션</b> — 덩어리마다 <b>그룹화한 뒤</b> 효과를 줍니다(예: 날아오기(왼쪽에서) / 바운드).<br>' +
+    '· <b>애니메이션 순서</b>가 ① ⇒ ② 로 지시됩니다. <b>순서가 틀리면 점수를 잃습니다.</b><br><br>' +
+    '· 도형을 여러 개 겹칠 때는 <b>맞춤</b>(가운데 맞춤·간격을 동일하게)을 쓰면 출력형태와 가까워집니다.<br>' +
+    '· 애니메이션은 [애니메이션] 탭 → <b>애니메이션 창</b>에서 순서를 확인하고 끌어서 고칠 수 있습니다.' },
+
+  { unit:'마무리', t:'제출 전 30초 점검', body:
+    '· 슬라이드가 <b>여섯 장</b>인가 · 순서가 맞는가<br>' +
+    '· 슬라이드 1에 <b>제목 도형·로고·번호가 안 보이는가</b><br>' +
+    '· 2~6번의 제목·로고가 <b>마스터로</b> 들어가 있는가(슬라이드마다 따로 그리지 않았는가)<br>' +
+    '· <b>세부조건 번호(점선원)를 슬라이드에 입력하지 않았는가</b><br>' +
+    '· 지시되지 않은 그림자·외곽선을 임의로 넣지 않았는가<br>' +
+    '· 파일명이 「수험번호-성명」인가 · <b>저장한 뒤</b> 답안 전송을 눌렀는가' },
 ];
 
 /* ── 2) 문항 — a 는 정답 보기의 번호(0부터) ──
-      ⚠ 발문·보기·해설 어디에도 정답을 흘리지 말 것.
-        캡션("절단선을 보고 고르시오")이 답을 알려 주는 사고가 실제로 있었습니다. */
+      ⚠ 발문·보기·해설 어디에도 정답을 흘리지 말 것. */
 const QUESTIONS = [
-  { unit:'1단원',
-    q:'여기에 발문을 씁니다. 한 값만 가리키도록 씁니다.',
-    ch:['보기 1','보기 2','보기 3','보기 4'],
-    a:1,
-    ex:'왜 그 답인지 — 학생이 혼자 읽고 이해할 만큼.' },
-  { unit:'1단원',
-    q:'두 번째 문항.',
-    ch:['보기 1','보기 2','보기 3','보기 4'],
-    a:0,
-    ex:'해설.' },
+  { unit:'시험 개요', q:'ITQ 파워포인트 시험의 과목코드는?',
+    ch:['1111','1122','1142','1152'], a:2,
+    ex:'문제지 머리표의 과목·코드 칸에서 확인합니다.' },
+  { unit:'시험 개요', q:'답안으로 만들어야 하는 슬라이드의 총 개수는?',
+    ch:['4장','5장','6장','7장'], a:2,
+    ex:'답안 작성요령에 개수가 못박혀 있습니다.' },
+  { unit:'시험 개요', q:'배점이 100점인 슬라이드를 바르게 묶은 것은?',
+    ch:['표 슬라이드와 차트 슬라이드','차트 슬라이드와 도형 슬라이드',
+        '표지 디자인과 목차 슬라이드','목차 슬라이드와 텍스트/동영상 슬라이드'], a:1,
+    ex:'뒤쪽 두 장이 가장 큽니다. 시간 배분을 여기에 맞춥니다.' },
+  { unit:'시험 개요', q:'표지 디자인(슬라이드 1)의 배점은?',
+    ch:['40점','60점','80점','100점'], a:0,
+    ex:'여섯 장 가운데 가장 작습니다.' },
+  { unit:'시험 개요', q:'전체구성(슬라이드 크기·마스터)의 배점은?',
+    ch:['40점','60점','80점','100점'], a:1,
+    ex:'슬라이드 한 장을 만드는 것은 아니지만 배점이 따로 있습니다.' },
+
+  { unit:'유형 01 · 전체구성', q:'슬라이드 크기를 설정하라고 지시되는 값은?',
+    ch:['A4 Paper','와이드스크린(16:9)','표준(4:3)','사용자 지정 30cm'], a:0,
+    ex:'답안 작성요령 첫 줄에 적혀 있습니다.' },
+  { unit:'유형 01 · 전체구성', q:'슬라이드 번호를 생략하는 슬라이드는?',
+    ch:['슬라이드 1','슬라이드 2','슬라이드 6','생략하지 않는다'], a:0,
+    ex:'표지 역할을 하는 장이라 번호를 넣지 않습니다.' },
+  { unit:'유형 01 · 전체구성', q:'2~6번 슬라이드의 제목 도형과 하단 로고는 무엇으로 만드는가?',
+    ch:['슬라이드마다 직접 그린다','슬라이드 마스터','머리글/바닥글','스마트아트'], a:1,
+    ex:'다섯 장에 똑같이 들어가는 것이라 한 곳에서 관리합니다.' },
+  { unit:'유형 01 · 전체구성', q:'출력형태에 없는 그림자·외곽선을 도형에 넣었을 때의 처리는?',
+    ch:['가산점','감점 처리','영향 없음','실격'], a:1,
+    ex:'답안 작성요령에 명시되어 있습니다. 꾸미는 시험이 아닙니다.' },
+  { unit:'유형 01 · 전체구성', q:'문제지의 세부조건 번호(점선원)는 어떻게 처리하는가?',
+    ch:['슬라이드에 그대로 입력한다','입력하지 않는다','메모로 넣는다','슬라이드 노트에 적는다'], a:1,
+    ex:'어디를 가리키는지 알려 주는 표시일 뿐입니다.' },
+  { unit:'유형 01 · 전체구성', q:'각 슬라이드를 따로 파일로 저장했을 때의 처리는?',
+    ch:['감점 없음','절반 감점','실격 처리','다시 합치면 된다'], a:2,
+    ex:'답안은 파일 하나로만 제출합니다.' },
+  { unit:'유형 01 · 전체구성', q:'답안 파일의 확장자는?',
+    ch:['.ppt','.pptx','.pdf','.show'], a:1,
+    ex:'파일명 예시가 문제지에 나와 있습니다.' },
+  { unit:'유형 01 · 전체구성', q:'별도 지시사항이 없을 때 글꼴색으로 쓰라고 안내된 것은?',
+    ch:['검정 또는 흰색','파랑 또는 빨강','회색','노랑'], a:0,
+    ex:'나머지는 ≪출력형태≫를 참조해 균형을 맞춥니다.' },
+  { unit:'유형 01 · 전체구성', q:'그림 삽입 문제에서 파일을 가져와야 하는 폴더는?',
+    ch:['바탕 화면','내 PC\\문서\\ITQ\\Picture','내 PC\\사진','인터넷 검색'], a:1,
+    ex:'정확한 파일 이름을 골라야 합니다.' },
+
+  { unit:'유형 02 · 슬라이드 1', q:'로고 그림의 회색 배경을 없앨 때 쓰는 기능은?',
+    ch:['투명한 색 설정','배경 제거 자동','밝기 조절','자르기'], a:0,
+    ex:'[그림 서식]의 색 메뉴에 있으며, 없앨 색을 클릭해서 지정합니다.' },
+  { unit:'유형 02 · 슬라이드 1', q:'표지의 제목 글자를 만들 때 지시되는 개체는?',
+    ch:['워드아트','스마트아트','표','차트'], a:0,
+    ex:'변환 모양과 텍스트 반사까지 조건에 들어갑니다.' },
+  { unit:'유형 02 · 슬라이드 1', q:'「변환 : 삼각형, 위로」 라는 조건은 어느 개체의 서식인가?',
+    ch:['도형','워드아트','그림','표'], a:1,
+    ex:'텍스트 효과 메뉴 안의 변환에서 모양을 고릅니다.' },
+  { unit:'유형 02 · 슬라이드 1', q:'도형에 그림을 넣고 뒤가 비쳐 보이게 하는 조건은?',
+    ch:['도형 채우기 – 그림, 투명도 지정','도형 윤곽선 – 점선',
+        '도형 효과 – 입체','그림 자르기'], a:0,
+    ex:'채우기 서식 창에서 그림 원본과 투명도를 함께 지정합니다.' },
+  { unit:'유형 02 · 슬라이드 1', q:'슬라이드 1에 나타나면 안 되는 것은?',
+    ch:['워드아트','그림','마스터의 제목 도형·로고·슬라이드 번호','도형'], a:2,
+    ex:'답안 작성요령에 슬라이드 1은 생략이라고 적혀 있습니다.' },
+
+  { unit:'유형 03 · 슬라이드 2', q:'목차 슬라이드의 텍스트에 거는 하이퍼링크의 목적지로 자주 지시되는 것은?',
+    ch:['슬라이드 1','슬라이드 3','슬라이드 6','외부 웹 주소'], a:2,
+    ex:'문제마다 다를 수 있으니 조건 문장을 그대로 읽어야 합니다.' },
+  { unit:'유형 03 · 슬라이드 2', q:'목차 항목을 여러 개 만들 때 권하는 방법은?',
+    ch:['하나 만들어 복사한다','매번 새로 그린다','표로 만든다','스마트아트로 만든다'], a:0,
+    ex:'같은 크기와 간격을 유지하기 쉽습니다.' },
+  { unit:'유형 03 · 슬라이드 2', q:'그림의 필요한 부분만 남길 때 쓰는 기능은?',
+    ch:['자르기','압축','회전','투명한 색 설정'], a:0,
+    ex:'[그림 서식] 탭에 있습니다.' },
+  { unit:'유형 03 · 슬라이드 2', q:'목차 도형에 대한 조건으로 자주 나오는 것은?',
+    ch:['도형 : 선 없음','도형 : 굵은 외곽선','도형 : 그림자 강조','도형 : 3차원 회전'], a:0,
+    ex:'지시되지 않은 효과를 넣으면 감점입니다.' },
+
+  { unit:'유형 04 · 슬라이드 3', q:'텍스트 슬라이드에서 두 문단에 각각 지시되는 것은?',
+    ch:['글머리 기호와 글꼴·크기·줄 간격','배경색','애니메이션','하이퍼링크'], a:0,
+    ex:'문단마다 값이 다르므로 따로 지정해야 합니다.' },
+  { unit:'유형 04 · 슬라이드 3', q:'동영상 삽입 조건으로 함께 지시되는 두 가지는?',
+    ch:['자동 실행과 반복 재생','음소거와 페이드','자르기와 압축','포스터 틀과 북마크'], a:0,
+    ex:'[재생] 탭에서 시작 방식과 반복을 설정합니다.' },
+  { unit:'유형 04 · 슬라이드 3', q:'◆ ➢ 같은 글머리 기호를 지정하는 곳은?',
+    ch:['글머리 기호 및 번호 매기기','단락 나누기','텍스트 방향','도형 서식'], a:0,
+    ex:'사용자 지정에서 문자표를 열어 모양을 고릅니다.' },
+
+  { unit:'유형 05 · 슬라이드 4', q:'표 슬라이드에서 표와 함께 쓰라고 지시되는 것은?',
+    ch:['도형','차트','스마트아트','동영상'], a:0,
+    ex:'상단과 좌측에 도형이 들어가는 구성이 자주 나옵니다.' },
+  { unit:'유형 05 · 슬라이드 4', q:'「2개 도형의 조합으로 작성」이라는 조건의 뜻은?',
+    ch:['도형 두 개를 겹쳐 하나처럼 보이게 만든다','도형을 두 번 복사한다',
+        '도형과 표를 합친다','스마트아트를 쓴다'], a:0,
+    ex:'출력형태를 잘 보면 도형 하나로는 나오지 않는 모양입니다.' },
+  { unit:'유형 05 · 슬라이드 4', q:'「테이블 디자인 [표 스타일] : 테마 스타일 1 – 강조 2」 조건을 처리하는 곳은?',
+    ch:['표 디자인 탭의 표 스타일 목록','홈 탭의 셀 서식',
+        '삽입 탭의 표 만들기','디자인 탭의 테마'], a:0,
+    ex:'목록에서 지시된 이름의 스타일을 그대로 고릅니다.' },
+  { unit:'유형 05 · 슬라이드 4', q:'좌측 도형에 지시되는 「그라데이션 효과(선형 아래쪽)」은 어디에서 지정하는가?',
+    ch:['도형 서식의 채우기','도형 서식의 선','텍스트 효과','도형 효과의 입체'], a:0,
+    ex:'채우기 종류를 그라데이션으로 바꾸고 방향을 고릅니다.' },
+
+  { unit:'유형 06 · 슬라이드 5', q:'차트에서 단위가 아주 다른 계열을 함께 보이게 하려고 오른쪽에 세우는 눈금은?',
+    ch:['보조 축','보조 눈금선','오차 막대','추세선'], a:0,
+    ex:'그 계열만 차트 종류를 바꾼 뒤 함께 지정합니다.' },
+  { unit:'유형 06 · 슬라이드 5', q:'「값 표시 : ○○ 계열만」 이라는 조건을 어길 때 생기는 문제는?',
+    ch:['모든 계열에 값을 켜면 출력형태와 달라져 점수를 잃는다','아무 문제 없다',
+        '차트가 만들어지지 않는다','파일이 열리지 않는다'], a:0,
+    ex:'조건은 지시된 것만 하라는 뜻입니다.' },
+  { unit:'유형 06 · 슬라이드 5', q:'차트 제목에 함께 지시되는 서식 묶음으로 알맞은 것은?',
+    ch:['채우기·테두리·그림자','애니메이션·하이퍼링크','자르기·투명색','그룹화·정렬'], a:0,
+    ex:'글꼴과 크기까지 한 줄에 함께 적혀 있습니다.' },
+  { unit:'유형 06 · 슬라이드 5', q:'「차트 영역」과 「그림 영역」의 관계로 옳은 것은?',
+    ch:['차트 영역은 차트 전체, 그림 영역은 막대가 그려지는 안쪽',
+        '둘은 같은 말이다','그림 영역이 더 넓다','그림 영역은 범례를 뜻한다'], a:0,
+    ex:'조건에서 두 곳에 서로 다른 채우기를 지시하는 일이 많습니다.' },
+  { unit:'유형 06 · 슬라이드 5', q:'한 계열만 모양을 바꿀 때 쓰는 메뉴는?',
+    ch:['계열 차트 종류 변경','차트 스타일','차트 레이아웃','데이터 표'], a:0,
+    ex:'계열을 먼저 고른 뒤 그 계열만 바꿉니다.' },
+
+  { unit:'유형 07 · 슬라이드 6', q:'도형 슬라이드에서 애니메이션을 주기 전에 하라고 지시되는 것은?',
+    ch:['그룹화','정렬','복사','자르기'], a:0,
+    ex:'덩어리 하나가 한 번에 나타나야 하기 때문입니다.' },
+  { unit:'유형 07 · 슬라이드 6', q:'「애니메이션 순서 : ① ⇒ ②」 조건에서 확인해야 할 것은?',
+    ch:['효과가 나타나는 순서','효과의 색','효과의 소리','슬라이드 전환'], a:0,
+    ex:'애니메이션 창에서 순서를 확인하고 끌어서 고칠 수 있습니다.' },
+  { unit:'유형 07 · 슬라이드 6', q:'「3차원 경사, 3차원 만화」는 무엇에 주는 디자인 조건인가?',
+    ch:['스마트아트','표','차트','그림'], a:0,
+    ex:'스마트아트 디자인 탭의 스타일 목록에서 고릅니다.' },
+  { unit:'유형 07 · 슬라이드 6', q:'여러 도형의 간격과 줄을 고르게 맞출 때 쓰는 기능은?',
+    ch:['맞춤','그룹화','회전','순서 바꾸기'], a:0,
+    ex:'가운데 맞춤·간격을 동일하게 등이 들어 있습니다.' },
+
+  { unit:'마무리', q:'답안 작성을 마쳤을 때의 올바른 순서는?',
+    ch:['답안 전송 → 저장','저장 → 답안 전송','저장만 하면 된다','전송만 하면 된다'], a:1,
+    ex:'저장하지 않고 전송하면 이전에 저장된 내용이 전송됩니다.' },
+  { unit:'마무리', q:'답안 파일의 이름 규칙은?',
+    ch:['성명-수험번호','수험번호-성명','성명만','자유'], a:1,
+    ex:'이름이 규칙과 다르면 전송되지 않습니다.' },
 ];
 
-/* ── 3) 설정 ── */
+/* ── 3) 실습 세트 — 기출 형태를 그대로 따라 하는 체크리스트 ── */
+const SETS = [
+  { key:'A', name:'세트 A · 전체구성 (60점)',
+    goal:'슬라이드 크기와 마스터를 잡아 여섯 장의 바탕을 만듭니다.',
+    note:'여기를 먼저 해 두면 2~6번 슬라이드의 제목·로고를 다시 만들 일이 없습니다.',
+    steps:[
+      { t:'파워포인트를 실행하고 새 프레젠테이션을 연다', d:'' },
+      { t:'슬라이드 크기를 A4 Paper 로 설정한다', d:'[디자인] → 슬라이드 크기 → 사용자 지정' },
+      { t:'슬라이드를 여섯 장으로 만든다', d:'레이아웃은 빈 화면으로 두면 편하다' },
+      { t:'[보기] → 슬라이드 마스터로 들어간다', d:'' },
+      { t:'제목 도형을 만들고 서식을 지정한다', d:'글꼴·크기·색 · 가운데 맞춤 · 도형(선 없음)' },
+      { t:'하단 로고 그림을 넣는다', d:'지정된 그림 파일' },
+      { t:'로고의 회색 배경을 투명색으로 설정한다', d:'[그림 서식] → 색 → 투명한 색 설정' },
+      { t:'슬라이드 번호를 넣는다', d:'슬라이드 1에는 나오지 않게' },
+      { t:'마스터 보기를 닫는다', d:'' },
+      { t:'수험번호-성명 으로 저장한다', d:'내 PC\\문서\\ITQ · pptx' },
+    ]},
+  { key:'B', name:'세트 B · 표지와 목차 (100점)',
+    goal:'슬라이드 1(표지 40점)과 슬라이드 2(목차 60점)를 끝냅니다.',
+    note:'슬라이드 1에는 마스터의 제목·로고·번호가 보이면 안 됩니다.',
+    steps:[
+      { t:'슬라이드 1에서 마스터 개체가 보이지 않게 한다', d:'배경 그래픽 숨기기 또는 빈 레이아웃' },
+      { t:'표지 도형을 그리고 그림으로 채운다', d:'투명도까지 조건대로' },
+      { t:'도형 효과를 지정한다', d:'예: 부드러운 가장자리 5포인트' },
+      { t:'워드아트를 넣고 글자를 입력한다', d:'' },
+      { t:'워드아트에 변환과 텍스트 반사를 지정한다', d:'텍스트 효과 → 변환 / 반사' },
+      { t:'로고 그림을 넣고 배경을 투명색으로 설정한다', d:'' },
+      { t:'슬라이드 2에 목차 도형 한 벌을 만든다', d:'도형 + 번호 + 글상자 · 선 없음' },
+      { t:'한 벌을 복사해 항목 개수를 맞춘다', d:'간격을 고르게' },
+      { t:'목차 내용을 입력하고 글꼴·크기를 맞춘다', d:'' },
+      { t:'지시된 텍스트에 하이퍼링크를 건다', d:'이 문서의 다른 위치 → 지정된 슬라이드' },
+      { t:'그림을 넣고 자르기로 다듬는다', d:'' },
+      { t:'저장한다', d:'Ctrl+S' },
+    ]},
+  { key:'C', name:'세트 C · 텍스트/동영상과 표 (140점)',
+    goal:'슬라이드 3(60점)과 슬라이드 4(80점)를 끝냅니다.',
+    note:'글머리 기호와 문단별 서식이 각각 다릅니다. 문단을 나눠 잡고 따로 지정하세요.',
+    steps:[
+      { t:'슬라이드 3의 본문 글상자를 만든다', d:'' },
+      { t:'영문·한글 내용을 오탈자 없이 입력한다', d:'' },
+      { t:'첫째 수준 글머리 기호와 서식을 지정한다', d:'예: ◆ · 굴림 24pt 굵게 · 줄간격 1.5줄' },
+      { t:'둘째 수준 글머리 기호와 서식을 지정한다', d:'예: ➢ · 굴림 20pt · 줄간격 1.5줄' },
+      { t:'그림을 넣는다', d:'출력형태의 위치에 맞게' },
+      { t:'동영상을 삽입한다', d:'지정된 파일' },
+      { t:'동영상에 자동 실행과 반복 재생을 설정한다', d:'[재생] 탭' },
+      { t:'슬라이드 4에 상단 도형을 두 개 조합으로 만든다', d:'' },
+      { t:'좌측 도형에 그라데이션을 지정한다', d:'예: 선형 아래쪽' },
+      { t:'표를 만들고 내용을 입력한다', d:'줄·칸 수를 출력형태와 같게' },
+      { t:'지정된 표 스타일을 적용한다', d:'예: 테마 스타일 1 – 강조 2' },
+      { t:'글꼴·크기와 가운데 맞춤을 지정한다', d:'세로 가운데 맞춤까지' },
+      { t:'저장한다', d:'Ctrl+S' },
+    ]},
+  { key:'D', name:'세트 D · 차트 슬라이드 (100점)',
+    goal:'슬라이드 5를 조건 번호 순서대로 끝냅니다.',
+    note:'조건이 여러 겹입니다. ①부터 차례대로 하고, 하나 끝낼 때마다 체크하세요.',
+    steps:[
+      { t:'차트를 삽입하고 지시된 종류를 고른다', d:'대개 묶은 세로 막대형' },
+      { t:'데이터 시트에 값을 입력한다', d:'출력형태의 표 그대로' },
+      { t:'차트 글꼴과 외곽선을 지정한다', d:'' },
+      { t:'차트 제목을 입력하고 글꼴·크기·굵기를 지정한다', d:'' },
+      { t:'차트 제목에 채우기·테두리·그림자를 지정한다', d:'예: 흰색 채우기 · 오프셋 아래쪽' },
+      { t:'차트 영역 채우기를 지정한다', d:'' },
+      { t:'그림 영역 채우기를 지정한다', d:'' },
+      { t:'지정된 계열만 표식이 있는 꺾은선형으로 바꾼다', d:'계열 차트 종류 변경' },
+      { t:'그 계열을 보조 축으로 지정한다', d:'' },
+      { t:'지시된 계열에만 값을 표시한다', d:'전체에 켜지 않는다' },
+      { t:'데이터 표 등 나머지 요소를 출력형태에 맞춘다', d:'' },
+      { t:'도형을 넣고 지정된 스타일·글꼴을 적용한다', d:'' },
+      { t:'저장한다', d:'Ctrl+S' },
+    ]},
+  { key:'E', name:'세트 E · 도형 슬라이드 (100점)',
+    goal:'슬라이드 6을 도형·스마트아트·애니메이션까지 끝냅니다.',
+    note:'애니메이션은 그룹화를 먼저 하고, 마지막에 순서를 확인합니다.',
+    steps:[
+      { t:'왼쪽 덩어리의 도형들을 그린다', d:'출력형태의 모양과 위치대로' },
+      { t:'도형에 글자를 넣고 글꼴·크기를 맞춘다', d:'' },
+      { t:'맞춤으로 간격과 줄을 고르게 한다', d:'가운데 맞춤 · 간격을 동일하게' },
+      { t:'오른쪽 덩어리의 스마트아트를 넣는다', d:'' },
+      { t:'스마트아트에 지정된 디자인 스타일을 적용한다', d:'예: 3차원 경사 · 3차원 만화' },
+      { t:'첫 번째 덩어리를 그룹화한다', d:'' },
+      { t:'첫 번째 덩어리에 애니메이션 효과를 준다', d:'예: 날아오기(왼쪽에서)' },
+      { t:'두 번째 덩어리를 그룹화한다', d:'' },
+      { t:'두 번째 덩어리에 애니메이션 효과를 준다', d:'예: 바운드' },
+      { t:'애니메이션 창에서 순서가 ① ⇒ ② 인지 확인한다', d:'' },
+      { t:'슬라이드 여섯 장과 마스터 적용 상태를 점검한다', d:'슬라이드 1에 제목·로고·번호가 없는지' },
+      { t:'저장하고 답안을 전송한다', d:'저장 → 전송 순서' },
+    ]},
+];
+
+/* ── 4) 설정 ── */
 const CFG = {
-  practiceN : 8,     // 연습 문항 수
-  examN     : 20,    // 종합시험 문항 수 (규약)
+  practiceN : 8,
+  examN     : 20,
   storeKey  : 'itq-powerpoint_v1',
+  toolName  : 'ITQ 파워포인트',
+  appName   : '파워포인트',
 };
 
 /* ══════════════ 여기부터는 대개 손대지 않습니다 ══════════════ */
@@ -124,15 +469,15 @@ const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v
 
 const ST = load();
 function load(){
-  try{ return Object.assign({wrong:[],done:{}}, JSON.parse(localStorage.getItem(CFG.storeKey)||'{}')); }
-  catch(e){ return {wrong:[],done:{}}; }
+  try{ return Object.assign({wrong:[],sets:{}}, JSON.parse(localStorage.getItem(CFG.storeKey)||'{}')); }
+  catch(e){ return {wrong:[],sets:{}}; }
 }
 function save(){ try{ localStorage.setItem(CFG.storeKey, JSON.stringify(ST)); }catch(e){} }
 
-let quiz = null;          // 지금 풀고 있는 세트
-let lastResult = null;    // 제출용 결과
+let quiz = null;
+let lastResult = null;
+let curSet = SETS[0].key;
 
-/* ── 화면 전환 ── */
 document.querySelectorAll('.tab').forEach(t=>{
   t.onclick = ()=>{
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
@@ -147,6 +492,7 @@ function render(view){
   if(view==='learn')    return renderLearn(v);
   if(view==='practice') return startQuiz(v,'practice');
   if(view==='exam')     return startQuiz(v,'exam');
+  if(view==='sets')     return renderSets(v);
   if(view==='wrong')    return renderWrong(v);
 }
 
@@ -162,8 +508,10 @@ function renderLearn(v){
   v.appendChild(el(`<div class="card row">
     <b>다 읽었으면</b>
     <button class="btn btn-primary" id="goPractice">✏️ 연습 ${CFG.practiceN}문항 풀어보기</button>
+    <button class="btn" id="goSets">🧪 실습 세트로 가기</button>
   </div>`));
   $('#goPractice').onclick = ()=>document.querySelector('[data-view="practice"]').click();
+  $('#goSets').onclick     = ()=>document.querySelector('[data-view="sets"]').click();
 }
 
 /* ── 문제 풀이 ──
@@ -208,13 +556,12 @@ function pick(v, idx, btn){
   if(ok) quiz.correct++;
   else   pushWrong(q, idx);
 
-  if(quiz.mode==='exam'){                 // 종합시험 — 아무 표시 없이 다음으로
+  if(quiz.mode==='exam'){
     quiz.i++;
     if(quiz.i >= quiz.list.length) return finish(v);
     return drawQ(v);
   }
 
-  /* 연습 — 정답·해설 즉시 공개 + 연출 */
   document.querySelectorAll('.choice').forEach((b,i)=>{
     b.disabled = true;
     if(i===q.a) b.classList.add('correct');
@@ -241,7 +588,6 @@ function pushWrong(q, pick){
   save();
 }
 
-/* ── 끝난 뒤 ── */
 function finish(v){
   const n   = quiz.list.length;
   const pct = Math.round(quiz.correct / n * 100);
@@ -256,7 +602,6 @@ function finish(v){
       <div id="rSubmitAnchor" style="margin-top:12px"></div>
     </div>`));
 
-  /* 오답노트 — 종합시험은 여기서 처음으로 정답을 본다 */
   const bad = quiz.picks.filter(p=>!p.ok);
   if(bad.length){
     v.appendChild(el('<div class="card"><h3>📕 틀린 문제</h3></div>'));
@@ -271,8 +616,6 @@ function finish(v){
     });
   }
 
-  /* 제출을 먼저 붙입니다 — 연출·계급에서 오류가 나도 제출 버튼은 살아 있어야 합니다.
-     (실제로 소리 재생이 막힌 환경에서 FX 가 던진 오류에 제출 버튼이 통째로 사라진 적이 있습니다) */
   mountSubmit(pct, quiz.correct, n, sec, part, bad);
 
   try{
@@ -283,17 +626,16 @@ function finish(v){
   }catch(e){ console.warn('FX', e); }
   try{
     if(window.Rank){
-      const res = Rank.award(pct, { mode:`ITQ 파워포인트 — ${part}` });   // RP 정산
-      $('#rankBox').innerHTML = Rank.resultBox(res);                     // 문자열 HTML 을 돌려줍니다
+      const res = Rank.award(pct, { mode:`${CFG.toolName} — ${part}` });
+      $('#rankBox').innerHTML = Rank.resultBox(res);
     }
   }catch(e){ console.warn('Rank', e); }
 }
 
-/* ── 결과 제출 (규약 1) ──
-   mode 는 파트마다 다르게, wrong 은 번호가 아니라 "무엇을 틀렸는지" */
+/* ── 결과 제출 (규약 1) ── */
 function mountSubmit(pct, correct, total, sec, part, bad){
   lastResult = {
-    mode   : `ITQ 파워포인트 — ${part}`,
+    mode   : `${CFG.toolName} — ${part}`,
     score  : pct, correct, total,
     wrong  : bad.map(p => `${p.q.unit||''} ${p.q.q.slice(0,24)}… → 정답 ${p.q.a+1}번`),
     durationSec : sec,
@@ -303,12 +645,101 @@ function mountSubmit(pct, correct, total, sec, part, bad){
   const btn = ResultCollector.attach(anchor, ()=>lastResult, {
     id:'rcBtn', className:'btn btn-primary',
     mode: lastResult.mode,
-    extra: [`ITQ 파워포인트 ${part} ${pct}점`],
+    extra: [`${CFG.toolName} ${part} ${pct}점`],
   });
   if(btn){ btn.style.width='100%'; btn.textContent = `📤 [${part}] 결과 제출`; }
 }
 
-/* ── 오답노트 (쌓인 것) ── */
+/* ── 실습 세트 (따라 하기 체크리스트) ── */
+function setState(key){
+  if(!ST.sets[key]) ST.sets[key] = { done:[], start:Date.now() };
+  return ST.sets[key];
+}
+
+function renderSets(v){
+  const bar = el('<div class="setbar"></div>');
+  SETS.forEach(s=>{
+    const st = setState(s.key);
+    const n  = st.done.length, tot = s.steps.length;
+    const b = el(`<button class="setbtn${s.key===curSet?' on':''}">${s.name} <span class="muted" style="color:inherit">${n}/${tot}</span></button>`);
+    b.onclick = ()=>{ curSet = s.key; render('sets'); };
+    bar.appendChild(b);
+  });
+  v.appendChild(bar);
+
+  const S  = SETS.find(x=>x.key===curSet);
+  const st = setState(S.key);
+  if(!st.start) st.start = Date.now();
+
+  v.appendChild(el(`<div class="card">
+      <span class="pill">${S.name}</span>
+      <h3>${S.goal}</h3>
+      <div class="body muted">${CFG.appName} 을(를) 옆에 띄워 놓고, 한 단계씩 실제로 해 보면서 눌러 체크하세요.</div>
+    </div>`));
+  v.appendChild(el(`<div class="setnote">💡 ${S.note}</div>`));
+
+  const doneN = S.steps.filter((_,i)=>st.done.includes(i)).length;
+  v.appendChild(el(`<div class="progress"><i style="width:${doneN/S.steps.length*100}%"></i></div>`));
+  const cnt = el(`<div class="row" style="margin-bottom:10px">
+      <b id="setCnt">${doneN} / ${S.steps.length} 단계</b>
+      <span class="spacer" style="flex:1"></span>
+      <button class="btn" id="setClear">이 세트 다시 시작</button></div>`);
+  v.appendChild(cnt);
+  $('#setClear').onclick = ()=>{ ST.sets[S.key] = { done:[], start:Date.now() }; save(); render('sets'); };
+
+  S.steps.forEach((s,i)=>{
+    const on = st.done.includes(i);
+    const row = el(`<div class="step${on?' done':''}" role="checkbox" tabindex="0"
+        aria-checked="${on?'true':'false'}">
+        <div class="bx">${on?'✓':''}</div>
+        <div class="st"><b>${i+1}. ${s.t}</b><span>${s.d||''}</span></div>
+      </div>`);
+    const toggle = ()=>{
+      const idx = st.done.indexOf(i);
+      if(idx>=0) st.done.splice(idx,1); else st.done.push(i);
+      save();
+      try{ if(window.FX && idx<0) FX.ok(row); }catch(e){}
+      render('sets');
+    };
+    row.onclick = toggle;
+    row.onkeydown = (e)=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); toggle(); } };
+    v.appendChild(row);
+  });
+
+  v.appendChild(el(`<div class="card" style="text-align:center">
+      <div class="muted">끝냈으면 선생님께 보냅니다</div>
+      <div id="setSubmit" style="margin-top:10px"></div>
+    </div>`));
+  mountSetSubmit(S, st);
+}
+
+function mountSetSubmit(S, st){
+  const total = S.steps.length;
+  const done  = st.done.length;
+  const pct   = Math.round(done/total*100);
+  const sec   = Math.max(0, Math.round((Date.now() - (st.start||Date.now()))/1000));
+  const miss  = S.steps.map((s,i)=>st.done.includes(i)?null:`${i+1}. ${s.t}`).filter(Boolean);
+
+  const payload = {
+    mode  : `${CFG.toolName} — 실습 ${S.name}`,
+    score : pct, correct: done, total,
+    wrong : miss,
+    durationSec : sec,
+  };
+  const anchor = $('#setSubmit');
+  if(!(window.ResultCollector && ResultCollector.attach) || !anchor) return;
+  /* labels 로 공통 열 이름을 바꾸면 같은 탭에 열이 하나 더 생깁니다(규약 1).
+     이 도구는 연습·종합시험 점수도 같은 탭에 쌓이므로 열 이름은 그대로 두고,
+     활동(파트) 이름에 「실습」을 넣어 구분합니다. 점수 칸의 값은 완료율입니다. */
+  const btn = ResultCollector.attach(anchor, ()=>payload, {
+    id:'rcSetBtn', className:'btn btn-primary',
+    mode: payload.mode,
+    extra: [`${CFG.toolName} ${S.name} ${pct}% 완료`],
+  });
+  if(btn){ btn.style.width='100%'; btn.textContent = `📤 [${S.name}] 실습 결과 제출`; }
+}
+
+/* ── 오답노트 ── */
 function renderWrong(v){
   if(!ST.wrong.length){
     v.appendChild(el('<div class="empty">🗒️ 아직 오답이 없어요!<br>연습이나 종합시험을 풀면 여기에 모입니다.</div>'));
@@ -329,7 +760,7 @@ function renderWrong(v){
   });
 }
 
-$('#hdSub').textContent = `문항 ${QUESTIONS.length} · 개념 ${LEARN.length}`;
+$('#hdSub').textContent = `문항 ${QUESTIONS.length} · 개념 ${LEARN.length} · 실습 세트 ${SETS.length}`;
 render('learn');
 </script>
 
