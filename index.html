@@ -84,9 +84,35 @@
   .step .st span{display:block;color:var(--dim);font-size:13.5px;margin-top:2px}
   .setnote{background:#fffbeb;border:1px solid #fde68a;border-radius:11px;padding:11px 14px;
            font-size:13.5px;color:#78350f;margin-bottom:12px}
+
+  /* ── 📚 기출 세트 (교재 회차 · 암호 잠금) ───────────────────────── */
+  .lockbox{border:1px solid #fde68a;background:#fffbeb;border-radius:14px;padding:20px 18px;text-align:center}
+  .lockbox h3{margin:8px 0 4px;font-size:19px}
+  .lockbox .lead{color:#78350f;font-size:13.5px;line-height:1.65;margin:0 0 14px}
+  .lockbox input{width:100%;max-width:280px;padding:11px 13px;border:1px solid var(--line);
+                 border-radius:10px;font-size:16px;text-align:center;letter-spacing:2px}
+  #bkMsg{margin-top:10px;font-size:13.5px;min-height:20px;font-weight:700}
+  .roundbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .rbtn{padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);
+        cursor:pointer;font-weight:700;font-size:13px;color:var(--dim)}
+  .rbtn.on{background:var(--pri);border-color:var(--pri);color:#fff}
+  .rbtn.g{border-style:dashed}
+  .task{border:1px solid var(--line);border-radius:13px;background:var(--card);padding:14px 15px;margin-bottom:11px}
+  .task > h4{margin:0 0 8px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .task .pt2{background:#111827;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800}
+  .task ul{margin:6px 0 0;padding-left:19px;font-size:14px;line-height:1.7}
+  .task ul.det{color:#334}
+  .lab{display:block;font-size:12px;font-weight:800;color:var(--dim);margin:11px 0 3px;letter-spacing:.4px}
+  .fig{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .fig img{display:block;width:100%;height:auto}
+  .figcap{font-size:12px;color:var(--dim);padding:5px 9px;border-top:1px solid var(--line);background:#fafbfc}
+  .figfail{margin-top:10px;border:1px dashed #f0b4b4;border-radius:10px;padding:12px;
+           font-size:13px;color:#b91c1c;background:#fef2f2}
+  .copy{border:1px solid var(--line);border-radius:9px;background:#f8fafc;padding:9px 11px;
+        font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
-<body>
+<body data-build="0a68a680">
 <div class="wrap">
 
   <header>
@@ -98,6 +124,7 @@
     <button class="tab on" data-view="learn">📖 배우기</button>
     <button class="tab"    data-view="practice">✏️ 연습 8문항</button>
     <button class="tab"    data-view="sets">🧪 실습 세트</button>
+    <button class="tab"    data-view="book">📚 기출 세트</button>
     <button class="tab"    data-view="exam">🏁 종합시험 20문항</button>
     <button class="tab"    data-view="wrong">📕 오답노트</button>
   </div>
@@ -493,6 +520,7 @@ function render(view){
   if(view==='practice') return startQuiz(v,'practice');
   if(view==='exam')     return startQuiz(v,'exam');
   if(view==='sets')     return renderSets(v);
+  if(view==='book')     return renderBook(v);
   if(view==='wrong')    return renderWrong(v);
 }
 
@@ -759,6 +787,282 @@ function renderWrong(v){
     </div>`));
   });
 }
+
+
+/* ══════════════════════════════════════════════════════════════
+   📚 기출 세트 — 교재 17회차(모의 12 + 기출 5). **이 탭만 잠근다.**
+
+   왜 잠그나: 교재에서 옮긴 것이라 저작물이다.
+   왜 이 탭만인가: 배우기·연습·실습 세트·종합시험은 직접 쓴 것이라
+   저작물이 아니고, 거기까지 잠그면 학생이 암호 없이는 아무것도 못 연다.
+
+   정적 호스팅에서는 화면 비밀번호가 보호가 되지 않는다(파일 주소를 직접
+   치면 그대로 받아진다). 그래서 sets.enc 자체를 AES-GCM 으로 암호화해 두고
+   여기서 WebCrypto 로 실제 복호화한다. 암호가 틀리면 복호화가 실패한다.
+   (본보기: 신재생에너지 마스터/index.html 의 unlockBank)
+
+   저장 키가 두 개인 이유 —
+     LOCK_KEY   이 도구에서 성공한 암호
+     SHARED_KEY 도구 전체 공용. 도구가 모두 같은 주소(github.io)에 있어
+                localStorage 를 공유하므로 어디서 한 번 열면 나머지도 열린다.
+   실패해도 공용 키는 지우지 않는다 — 여기서 안 맞는 암호가 다른 도구에서는
+   맞을 수 있어, 지우면 남의 기억까지 날리게 된다.
+   ══════════════════════════════════════════════════════════════ */
+/* 교재 원문을 그대로 화면에 넣으므로 &, <, " 를 반드시 막는다 */
+const esc = t => String(t==null?'':t)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+const LOCK_KEY='itqpp_v1_pw', SHARED_KEY='hong_pw_v1';
+const b64x = x => Uint8Array.from(atob(x), c=>c.charCodeAt(0));
+const isoOf = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const mondayOf = d => { const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(0,0,0,0); return x; };
+const prettyCode = c => c.slice(0,4)+' '+c.slice(4);
+
+let CK = null, BUILD = '', BOOK = null, LOCK_INFO = null, curRound = null, weekMsg = '';
+const imgCache = {};
+
+/* nonce(12바이트) + 암호문 형태로 봉해 둔 것을 내용키로 푼다 */
+function unseal(buf){
+  const u = new Uint8Array(buf);
+  return crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, CK, u.slice(12));
+}
+/* 감싼 키들을 훑어 맞는 것을 찾는다. salt 를 공유하므로 PBKDF2 는 딱 1회 돈다. */
+async function findKey(kek, keys){
+  for(const k of keys){
+    try{
+      const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64x(k.iv)}, kek, b64x(k.blob));
+      return JSON.parse(new TextDecoder().decode(plain));
+    }catch(_){}
+  }
+  throw new Error('BADPW');
+}
+/* 교사용으로 열면 그 주 학생 코드를 계산해 보여 준다.
+   마스터 시크릿은 교사용으로 감싼 안쪽에만 있어 학생 코드로는 계산할 수 없다. */
+async function weekCode(msB64, mon){
+  const k = await crypto.subtle.importKey('raw', b64x(msB64), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', k,
+    new TextEncoder().encode((LOCK_INFO.prefix||'HONGW|') + isoOf(mon))));
+  const n = ((sig[0]<<24)>>>0) + (sig[1]<<16) + (sig[2]<<8) + sig[3];
+  return String(n % 90000000 + 10000000);
+}
+
+async function unlockSets(pw, quiet){
+  const say = (t,c)=>{
+    const m = $('#bkMsg'); if(!m) return;
+    if(quiet && c!=='bad') return;
+    m.innerHTML = t;
+    m.style.color = c==='bad' ? '#b91c1c' : (c==='ok' ? 'var(--ok)' : 'var(--dim)');
+  };
+  try{
+    say('여는 중…');
+    const blob = await (await fetch('sets.enc',{cache:'no-store'})).json();
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    const kek = await crypto.subtle.deriveKey(
+      {name:'PBKDF2', salt:b64x(blob.kdf.salt), iterations:blob.kdf.iter, hash:'SHA-256'},
+      base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+    const info = await findKey(kek, blob.keys);
+    const today = isoOf(new Date());
+    if(info.nbf && today <  info.nbf){ const e=new Error('NOTYET');  e.when=info.nbf; throw e; }
+    if(info.exp && today >= info.exp){ const e=new Error('EXPIRED'); e.when=info.exp; throw e; }
+    LOCK_INFO = info;
+
+    CK = await crypto.subtle.importKey('raw', b64x(info.ck), {name:'AES-GCM'}, false, ['decrypt']);
+    BUILD = blob.build || document.body.dataset.build || '';
+    const plain = await unseal(b64x(blob.data));
+    const ds = new DecompressionStream('gzip');
+    const txt = await new Response(new Blob([plain]).stream().pipeThrough(ds)).text();
+    const payload = JSON.parse(txt);
+    /* 파일 이름 순서(g→m)로 오면 기출이 앞에 온다. 학생은 모의고사부터 푸는 것이
+       순서라 모의 12회 → 기출 5회 로 다시 세운다. */
+    BOOK = (Array.isArray(payload) ? payload : payload.sets)
+      .slice().sort((a,b)=> (a.kind===b.kind ? a.no-b.no : (a.kind==='모의고사' ? -1 : 1)));
+    if(!curRound) curRound = BOOK[0] && BOOK[0].id;
+
+    try{
+      localStorage.setItem(LOCK_KEY, pw);
+      if(!info.exp) localStorage.setItem(SHARED_KEY, pw);   // 만료되는 코드는 공용에 넣지 않는다
+    }catch(e){}
+
+    weekMsg = '';
+    if(info.role==='teacher' && info.ms){
+      try{ weekMsg = '이번 주 학생 코드 — <b>' + prettyCode(await weekCode(info.ms, mondayOf(new Date()))) + '</b>'; }
+      catch(_){}
+    }
+    const cur = document.querySelector('.tab.on');
+    if(cur && cur.dataset.view === 'book') render('book');
+    return true;
+  }catch(e){
+    const m = e && e.message;
+    if(m==='EXPIRED')     say('사용 기간이 끝난 코드예요('+e.when+'까지). 선생님께 이번 주 코드를 받으세요.','bad');
+    else if(m==='NOTYET') say('아직 쓸 수 없는 코드예요. '+e.when+'부터 쓸 수 있어요.','bad');
+    else                  say('코드가 맞지 않아요.','bad');
+    try{ localStorage.removeItem(LOCK_KEY); }catch(_){}     // 공용 키는 건드리지 않는다
+    return false;
+  }
+}
+
+/* 방금 그린 화면 안의 ≪출력형태≫ 그림을 한 장씩 받아서 채운다.
+   ?b= 는 빌드 표식 — 없으면 브라우저가 옛 암호문을 캐시에서 꺼내 쓰고,
+   복호화가 조용히 실패해 그림이 빈 칸으로만 보인다. */
+function fillImgs(root){
+  if(!CK) return;
+  (root||document).querySelectorAll('img[data-enc]:not([src])').forEach(im=>{
+    const name = im.getAttribute('data-enc');
+    if(imgCache[name]){ im.src = imgCache[name]; return; }
+    fetch('enc/' + encodeURIComponent(name) + '.enc' + (BUILD ? '?b='+BUILD : ''), {cache:'force-cache'})
+      .then(r=>r.arrayBuffer()).then(unseal)
+      .then(plain=>{
+        const url = URL.createObjectURL(new Blob([plain], {type:'image/jpeg'}));
+        imgCache[name] = url; im.src = url;
+      })
+      .catch(()=>{
+        /* 조용히 빈 칸으로 두면 수업 중에 무슨 일인지 알 수 없다 */
+        const d = document.createElement('div');
+        d.className = 'figfail';
+        d.textContent = '그림을 열지 못했습니다 (' + name + ') — 새로고침해 보세요.';
+        const fig = im.closest('.fig');
+        (fig || im).replaceWith(d);
+      });
+  });
+}
+
+function bookState(id){
+  ST.book = ST.book || {};
+  if(!ST.book[id]) ST.book[id] = { done:[], start:Date.now() };
+  return ST.book[id];
+}
+const rowsHtml = t => '<div class="scroll"><table class="pt"><tr>' +
+    t.head.map(h=>'<th>'+esc(h)+'</th>').join('') + '</tr>' +
+    t.rows.map(r=>'<tr>' + r.map((c,i)=>'<td'+(i?'':' style="font-weight:700;white-space:nowrap"')+'>'+esc(c)+'</td>').join('') + '</tr>').join('') +
+    '</table></div>' + (t.note ? '<div class="muted" style="font-size:12.5px;margin-top:5px">'+esc(t.note)+'</div>' : '');
+
+function renderBook(v){
+  /* 잠기지 않은 상태 — 암호 입력칸만 보여 준다. 다른 탭은 그대로 쓴다. */
+  if(!BOOK){
+    v.appendChild(el('<div class="lockbox">' +
+        '<div style="font-size:44px;line-height:1">🔒</div>' +
+        '<h3>📚 기출 세트 — 교재 17회차</h3>' +
+        '<p class="lead">출제예상 모의고사 12회 + 최신유형 기출문제 5회.<br>' +
+          '<b>교재에서 옮긴 것이라 이 탭만 코드로 잠가</b> 두었습니다.<br>' +
+          '배우기 · 연습 · 실습 세트 · 종합시험은 코드 없이 그대로 쓸 수 있어요.</p>' +
+        '<input id="bkPw" type="password" inputmode="text" autocomplete="off" ' +
+               'placeholder="코드를 넣어 주세요" aria-label="입장 코드">' +
+        '<div style="margin-top:12px"><button class="btn btn-primary" id="bkGo">열기</button></div>' +
+        '<div id="bkMsg"></div>' +
+        '<div class="lead" style="margin:16px 0 0;font-size:13px">' +
+          '학생은 <b>선생님이 알려 준 8자리 숫자</b>를 넣으세요.<br>한 번 열면 이 기기에서는 다시 묻지 않아요.</div>' +
+      '</div>'));
+    const go = ()=> unlockSets($('#bkPw').value.replace(/[\s]+/g,''));
+    $('#bkGo').onclick = go;
+    $('#bkPw').addEventListener('keydown', e=>{ if(e.key==='Enter') go(); });
+    return;
+  }
+
+  if(weekMsg) v.appendChild(el('<div class="setnote">🔑 ' + weekMsg + '</div>'));
+
+  const bar = el('<div class="roundbar"></div>');
+  BOOK.forEach(S=>{
+    const stx = bookState(S.id);
+    const lab = (S.kind==='기출문제' ? '기출 ' : '모의 ') + String(S.no).padStart(2,'0');
+    const b = el('<button class="rbtn' + (S.kind==='기출문제'?' g':'') + (S.id===curRound?' on':'') + '">' + lab +
+                 '<span class="muted" style="color:inherit"> ' + stx.done.length + '/' + S.tasks.length + '</span></button>');
+    b.onclick = ()=>{ curRound = S.id; render('book'); };
+    bar.appendChild(b);
+  });
+  v.appendChild(bar);
+
+  const S = BOOK.find(x=>x.id===curRound) || BOOK[0];
+  const st = bookState(S.id);
+  if(!st.start) st.start = Date.now();
+  const tot = S.tasks.reduce((a,t)=>a+t.pt,0);
+
+  v.appendChild(el('<div class="card">' +
+      '<span class="pill">' + esc(S.kind) + '</span>' +
+      '<h3>' + esc(S.title) + '</h3>' +
+      '<div class="body muted">파워포인트를 옆에 띄워 놓고 ≪출력형태≫를 보며 직접 만들어 보세요. ' +
+        '만든 파트는 제목을 눌러 체크합니다. 총 ' + tot + '점 · 60분.</div></div>'));
+
+  const doneN = st.done.length;
+  v.appendChild(el('<div class="progress"><i style="width:' + (doneN/S.tasks.length*100) + '%"></i></div>'));
+  v.appendChild(el('<div class="row" style="margin-bottom:10px">' +
+      '<b>' + doneN + ' / ' + S.tasks.length + ' 파트</b><span style="flex:1"></span>' +
+      '<button class="btn" id="bkClear">이 회차 다시 시작</button></div>'));
+  $('#bkClear').onclick = ()=>{ ST.book[S.id] = { done:[], start:Date.now() }; save(); render('book'); };
+
+  S.tasks.forEach((t,i)=>{
+    const on = st.done.includes(i);
+    const name = t.no===0 ? '전체구성' : '슬라이드 ' + t.no + ' · ' + t.name;
+    let h = '<h4 style="cursor:pointer">' + (on?'✅':'⬜') + ' ' + esc(name) +
+            '<span class="pt2">' + t.pt + '점</span></h4>';
+    if(t.head)   h += '<div class="muted" style="font-size:13.5px;margin:-4px 0 8px">슬라이드 제목 : ' + esc(t.head) + '</div>';
+    if(t.cond)   h += '<span class="lab">조건</span><ul>' + t.cond.map(c=>'<li>'+esc(c)+'</li>').join('') + '</ul>';
+    if(t.detail) h += '<span class="lab">세부조건</span><ul class="det">' + t.detail.map(c=>'<li>'+esc(c)+'</li>').join('') + '</ul>';
+    if(t.toc)    h += '<span class="lab">목차 항목 (직접 입력)</span><div class="copy">' +
+                      t.toc.map((x,n)=>(n+1)+'. '+esc(x)).join('\n') + '</div>';
+    if(t.text){
+      if(t.text.en) h += '<span class="lab">본문 · 영문 (직접 입력)</span><div class="copy">' + t.text.en.map(esc).join('\n') + '</div>';
+      if(t.text.ko) h += '<span class="lab">본문 · 한글 (직접 입력)</span><div class="copy">' + t.text.ko.map(esc).join('\n') + '</div>';
+    }
+    if(t.table)  h += '<span class="lab">표 내용 (직접 입력)</span>' + rowsHtml(t.table);
+    if(t.chart)  h += '<span class="lab">차트 데이터 (직접 입력) — ' + esc(t.chart.title) + '</span>' +
+                      rowsHtml({head:t.chart.head, rows:t.chart.rows});
+    if(t.note)   h += '<div class="muted" style="font-size:12.5px;margin-top:6px">' + esc(t.note) + '</div>';
+    if(t.img)    h += '<span class="lab">≪출력형태≫</span><div class="fig">' +
+                      '<img data-enc="' + esc(String(t.img).split('/').pop()) + '" alt="출력형태">' +
+                      '<div class="figcap">교재 ≪출력형태≫ — 이 모양이 나오도록 만듭니다</div></div>';
+
+    const card = el('<div class="task">' + h + '</div>');
+    card.querySelector('h4').onclick = ()=>{
+      const idx = st.done.indexOf(i);
+      if(idx>=0) st.done.splice(idx,1); else st.done.push(i);
+      save();
+      try{ if(window.FX && idx<0) FX.ok(card); }catch(e){}
+      render('book');
+    };
+    v.appendChild(card);
+  });
+
+  v.appendChild(el('<div class="card" style="text-align:center">' +
+      '<div class="muted">끝냈으면 선생님께 보냅니다</div>' +
+      '<div id="bkSubmit" style="margin-top:10px"></div></div>'));
+  mountBookSubmit(S, st);
+  fillImgs(v);
+}
+
+function mountBookSubmit(S, st){
+  const total = S.tasks.length, done = st.done.length;
+  const pct = Math.round(done/total*100);
+  const sec = Math.max(0, Math.round((Date.now() - (st.start||Date.now()))/1000));
+  const lab = (S.kind==='기출문제' ? '기출 ' : '모의 ') + String(S.no).padStart(2,'0');
+  const miss = S.tasks.map((t,i)=>st.done.includes(i)?null:(t.no===0?'전체구성':'슬라이드 '+t.no+' '+t.name)).filter(Boolean);
+  const payload = {
+    mode : CFG.toolName + ' — 기출 세트 ' + lab,
+    score: pct, correct: done, total, wrong: miss, durationSec: sec,
+  };
+  const anchor = $('#bkSubmit');
+  if(!(window.ResultCollector && ResultCollector.attach) || !anchor) return;
+  /* 열 이름은 그대로 두고 활동(파트) 이름으로 구분한다(규약 1).
+     점수 칸의 값은 완료율이다. */
+  const btn = ResultCollector.attach(anchor, ()=>payload, {
+    id:'rcBookBtn', className:'btn btn-primary',
+    mode: payload.mode,
+    extra: [CFG.toolName + ' 기출 세트 ' + lab + ' ' + pct + '% 완료'],
+  });
+  if(btn){ btn.style.width='100%'; btn.textContent = '📤 [기출 세트 ' + lab + '] 결과 제출'; }
+}
+
+/* 이전에 열었으면 조용히 자동 해제 (기기에 한 번 넣으면 다시 묻지 않는다) */
+(function(){
+  try{
+    const a = localStorage.getItem(LOCK_KEY), b = localStorage.getItem(SHARED_KEY), t = [];
+    if(a) t.push(a);
+    if(b && b!==a) t.push(b);
+    (function next(i){
+      if(i>=t.length) return;
+      unlockSets(t[i], true).then(ok=>{ if(!ok) next(i+1); });
+    })(0);
+  }catch(e){}
+})();
 
 $('#hdSub').textContent = `문항 ${QUESTIONS.length} · 개념 ${LEARN.length} · 실습 세트 ${SETS.length}`;
 render('learn');
