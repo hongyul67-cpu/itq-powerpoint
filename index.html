@@ -20,7 +20,7 @@
   header h1{font-size:20px;margin:0;font-weight:800}
   header .sub{color:var(--dim);font-size:13px}
 
-  /* 탭 — class-mode.js 가 .tab 을 인식합니다 */
+  /* 탭 */
   .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
   .tab{padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);
        cursor:pointer;font-weight:700;font-size:14px;color:var(--dim)}
@@ -40,7 +40,7 @@
   .btn:disabled{opacity:.5;cursor:default}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
-  /* 문제 — class-mode.js 가 .choice / .explain 을 인식합니다 */
+  /* 문제 */
   .qnum{color:var(--dim);font-size:13px;font-weight:700}
   .qtext{font-size:17px;font-weight:700;margin:6px 0 12px;line-height:1.5}
   .choice{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);
@@ -540,6 +540,11 @@ function renderLearn(v){
   </div>`));
   $('#goPractice').onclick = ()=>document.querySelector('[data-view="practice"]').click();
   $('#goSets').onclick     = ()=>document.querySelector('[data-view="sets"]').click();
+  v.appendChild(el(`<div style="text-align:center;margin-top:4px">
+    <button type="button" id="openBoard"
+      style="background:none;border:none;color:var(--tx2);font-size:13px;cursor:pointer;padding:6px">
+      📽️ 수업 슬라이드 열기 (선생님용) →</button>
+  </div>`));
 }
 
 /* ── 문제 풀이 ──
@@ -1072,8 +1077,43 @@ render('learn');
 <script src="https://hongyul67-cpu.github.io/links/collector.js"  data-tool="ITQ 파워포인트"></script>
 <script src="https://hongyul67-cpu.github.io/links/fx.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/rank.js"       data-tool="ITQ" data-pace="class"></script>
-<script src="https://hongyul67-cpu.github.io/links/class-mode.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/reset.js"></script>
 <script src="https://hongyul67-cpu.github.io/links/backbar.js"></script>
+
+<!-- 수업 슬라이드 — 원고(lesson.js) 는 이 저장소 것, 화면(board-pro.js) 은 links 의 공용 파일이다.
+     저장소에 사본을 두지 않는다. 화면을 고쳐야 하면 links 저장소에서 고친다. -->
+<script src="lesson.js"></script>
+<script src="https://hongyul67-cpu.github.io/links/board-pro.js"></script>
+<script>
+/* 선생님용 입구 — 학생용 화면은 그대로 두고, 교실 앞에 띄울 슬라이드만 따로 연다. */
+(function(){
+  var b = document.getElementById('openBoard');
+  if(!b) return;
+  b.onclick = function(){
+    if(!window.BoardPro || !(window.LESSON||[]).length){
+      alert('수업자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return;
+    }
+    var ALL = window.LESSON, LF = window.LESSFIG || {}, units = [];
+    ALL.forEach(function(s){ if(units.indexOf(s.u)<0) units.push(s.u); });
+    var menu = units.map(function(u){
+      var list = ALL.filter(function(s){ return s.u===u; });
+      return { icon:'📘', title:u, desc:'슬라이드 '+list.length+'장 · '+list[0].t,
+               run:{ kind:'lesson', deck:list } };
+    });
+    menu.push({ icon:'📚', wide:true, title:'전체 이어서 ('+ALL.length+'장)',
+                desc:'시험의 짜임부터 슬라이드 6까지 순서대로 진행합니다.',
+                run:{ kind:'lesson', deck:ALL } });
+    menu.push({ icon:'⬜', wide:true, title:'빈 칠판',
+                desc:'슬라이드 없이 판서만. 문제를 함께 풀어 보며 설명할 때.',
+                run:{ kind:'blank' } });
+    BoardPro.open({
+      title:'📽️ ITQ 파워포인트 · 수업 슬라이드',
+      sub:'요점 → <b>발문</b> → 퀴즈 → 정답을 하나씩 엽니다. 화면 어디든 바로 판서됩니다.<br>요점 속 <b>파란 빈칸</b>은 눌러야 답이 보입니다.',
+      menu: menu,
+      fig: function(s){ return (s.fig && LF[s.fig]) ? LF[s.fig]() : ''; }
+    });
+  };
+})();
+</script>
 </body>
 </html>
