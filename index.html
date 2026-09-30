@@ -6,6 +6,10 @@
 <title>ITQ 파워포인트</title>
 <!-- 수업용 「모두 같은 문제」 — 다른 공용 스크립트보다 먼저 -->
 <script src="https://hongyul67-cpu.github.io/links/fixorder.js"></script>
+<!-- 그림 — 그리는 도구(fig.js)는 links 의 공용 파일, 그림 모음(figs.js)은 이 저장소 것.
+     배우기 화면이 처음부터 그려지므로 <head> 에서 먼저 부른다 -->
+<script src="https://hongyul67-cpu.github.io/links/fig.js"></script>
+<script src="figs.js"></script>
 <style>
   :root{
     --bg:#f5f6f8; --card:#fff; --line:#e2e5ea; --tx:#1c2430; --dim:#6b7684;
@@ -106,6 +110,9 @@
   .fig{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
   .fig img{display:block;width:100%;height:auto}
   .figcap{font-size:12px;color:var(--dim);padding:5px 9px;border-top:1px solid var(--line);background:#fafbfc}
+  /* 배우기 카드 안 그림 (figs.js) */
+  .lfigs{margin-top:12px}
+  .lfigs figure.fig{border:0;background:none;overflow:visible}  /* 위 .fig(기출 그림 칸)가 공용 그림에도 걸리지 않게 */
   .figfail{margin-top:10px;border:1px dashed #f0b4b4;border-radius:10px;padding:12px;
            font-size:13px;color:#b91c1c;background:#fef2f2}
   .copy{border:1px solid var(--line);border-radius:9px;background:#f8fafc;padding:9px 11px;
@@ -525,12 +532,18 @@ function render(view){
 }
 
 /* ── 배우기 ── */
+/* 그 카드에 붙는 그림 — figs.js 의 cards 에 카드 제목이 있는 것 */
+function learnFigs(title){
+  if(!window.FIG || !window.FIGS) return '';
+  const keys = Object.keys(window.FIGS).filter(k=>(window.FIGS[k].cards||[]).indexOf(title)>=0);
+  return keys.length ? '<div class="lfigs">'+FIG.gallery(keys)+'</div>' : '';
+}
 function renderLearn(v){
   LEARN.forEach(c=>{
     v.appendChild(el(`<div class="card">
       <span class="pill">${c.unit||''}</span>
       <h3>${c.t}</h3>
-      <div class="body">${c.body}</div>
+      <div class="body">${c.body}</div>${learnFigs(c.t)}
     </div>`));
   });
   v.appendChild(el(`<div class="card row">
@@ -1087,9 +1100,11 @@ render('learn');
 <script>
 /* 선생님용 입구 — 학생용 화면은 그대로 두고, 교실 앞에 띄울 슬라이드만 따로 연다. */
 (function(){
-  var b = document.getElementById('openBoard');
-  if(!b) return;
-  b.onclick = function(){
+  /* 배우기 화면은 탭을 오갈 때마다 새로 그려져 단추도 새로 생긴다 — 그래서 문서에서 누름을 받는다 */
+  document.addEventListener('click', function(e){
+    if(e.target.closest && e.target.closest('#openBoard')) openBoard();
+  });
+  function openBoard(){
     if(!window.BoardPro || !(window.LESSON||[]).length){
       alert('수업자료를 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.'); return;
     }
@@ -1110,9 +1125,16 @@ render('learn');
       title:'📽️ ITQ 파워포인트 · 수업 슬라이드',
       sub:'요점 → <b>발문</b> → 퀴즈 → 정답을 하나씩 엽니다. 화면 어디든 바로 판서됩니다.<br>요점 속 <b>파란 빈칸</b>은 눌러야 답이 보입니다.',
       menu: menu,
-      fig: function(s){ return (s.fig && LF[s.fig]) ? LF[s.fig]() : ''; }
+      /* 그림 — figs.js 에 같은 키가 있으면 그것(배우기와 같은 그림), 없으면 lesson.js 의 옛 그림(old 가 있으면 그 키).
+         figq:1 인 장은 빈칸·퀴즈 정답이 되는 이름표를 ? 로 가린다 */
+      fig: function(s){
+        if(s.fig && window.FIG && FIG.has && FIG.has(s.fig))
+          return '<div class="fig">' + FIG.svgOf(s.fig, s.figq ? {labels:false} : {}) + '</div>';
+        var k = s.old || s.fig;
+        return (k && LF[k]) ? LF[k]() : '';
+      }
     });
-  };
+  }
 })();
 </script>
 </body>
