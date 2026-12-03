@@ -104,7 +104,10 @@ def main():
     for n, d0, d1, c in sheet:
         keys.append(wrap(c, {"ck": ck_b64, "nbf": d0.isoformat(), "exp": d1.isoformat(),
                              "role": "student", "label": d0.isoformat()}))
-    print(" 완료")
+    sems = weekly.teacher_sems(cfg)                      # 학기 교사 코드 — 시크릿 없이 그 학기 학생 코드 표만
+    for c, info in sems:
+        keys.append(wrap(c, dict(info, ck=ck_b64)))
+    print(" 완료 (+ 학기 교사 코드 %d학기 %s ~ %s)" % (len(sems), sems[0][1]["sem"], sems[-1][1]["sem"]))
     secrets.SystemRandom().shuffle(keys)                 # 어느 것이 교사용인지 감춘다
 
     # 3) 교재 그림(≪출력형태≫)도 같은 내용키로 잠근다. img/*.jpg -> enc/*.jpg.enc

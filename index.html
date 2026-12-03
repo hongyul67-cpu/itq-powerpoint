@@ -119,7 +119,7 @@
         font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
 </style>
 </head>
-<body data-build="0a68a680">
+<body data-build="c1ea3c38">
 <div class="wrap">
 
   <header>
@@ -830,11 +830,17 @@ function renderWrong(v){
 const esc = t => String(t==null?'':t)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-const LOCK_KEY='itqpp_v1_pw', SHARED_KEY='hong_pw_v1';
+const LOCK_KEY='itqpp_v1_pw', SHARED_KEY='hong_pw_v1', SEM_KEY = 'hong_sem_v1';   /* SEM_KEY 학기 교사 코드 — 도구 공용(학기 끝나면 저절로 안 맞음) */
 const b64x = x => Uint8Array.from(atob(x), c=>c.charCodeAt(0));
 const isoOf = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const mondayOf = d => { const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(0,0,0,0); return x; };
 const prettyCode = c => c.slice(0,4)+' '+c.slice(4);
+/* 교사 — 마스터 암호(시크릿 ms) 또는 학기 교사 코드(시크릿 대신 그 학기 학생 코드 표 codes) */
+const isTeacherInfo = i => !!(i && i.role === 'teacher' && (i.ms || i.codes));
+const weekNow = () => { if(!isTeacherInfo(LOCK_INFO)) return Promise.resolve(null); const mon = mondayOf(new Date());
+  return LOCK_INFO.ms ? weekCode(LOCK_INFO.ms, mon) : Promise.resolve(LOCK_INFO.codes[isoOf(mon)] || null); };
+const semNote = () => (LOCK_INFO && LOCK_INFO.sem) ? LOCK_INFO.sem + '학기 교사 코드로 열었어요' : '';
+window.__weekCodeNow = weekNow;
 
 let CK = null, BUILD = '', BOOK = null, LOCK_INFO = null, curRound = null, weekMsg = '';
 const imgCache = {};
@@ -899,11 +905,12 @@ async function unlockSets(pw, quiet){
     try{
       localStorage.setItem(LOCK_KEY, pw);
       if(!info.exp) localStorage.setItem(SHARED_KEY, pw);   // 만료되는 코드는 공용에 넣지 않는다
+      else if(info.role === 'teacher' && info.sem) localStorage.setItem(SEM_KEY, pw);   /* 학기 교사 코드는 따로 — 한 번 넣으면 그 학기 동안 모든 도구가 교사로 */
     }catch(e){}
 
     weekMsg = '';
-    if(info.role==='teacher' && info.ms){
-      try{ weekMsg = '이번 주 학생 코드 — <b>' + prettyCode(await weekCode(info.ms, mondayOf(new Date()))) + '</b>'; }
+    if(isTeacherInfo(info)){
+      try{ const c = await weekNow(); weekMsg = '이번 주 학생 코드 — <b>' + (c ? prettyCode(c) : '–') + '</b>' + (info.sem ? ' · ' + semNote() : ''); }
       catch(_){}
     }
     const cur = document.querySelector('.tab.on');
@@ -915,6 +922,7 @@ async function unlockSets(pw, quiet){
     else if(m==='NOTYET') say('아직 쓸 수 없는 코드예요. '+e.when+'부터 쓸 수 있어요.','bad');
     else                  say('코드가 맞지 않아요.','bad');
     try{ localStorage.removeItem(LOCK_KEY); }catch(_){}     // 공용 키는 건드리지 않는다
+    try{ if(m === 'EXPIRED' && localStorage.getItem(SEM_KEY) === pw) localStorage.removeItem(SEM_KEY); }catch(_){}   /* 끝난 학기 교사 코드는 어느 도구에서나 끝난 것 */
     return false;
   }
 }
@@ -1072,9 +1080,8 @@ function mountBookSubmit(S, st){
 /* 이전에 열었으면 조용히 자동 해제 (기기에 한 번 넣으면 다시 묻지 않는다) */
 (function(){
   try{
-    const a = localStorage.getItem(LOCK_KEY), b = localStorage.getItem(SHARED_KEY), t = [];
-    if(a) t.push(a);
-    if(b && b!==a) t.push(b);
+    const t = [];
+    [LOCK_KEY, SHARED_KEY, SEM_KEY].forEach(k => { const v = localStorage.getItem(k); if(v && t.indexOf(v) < 0) t.push(v); });
     (function next(i){
       if(i>=t.length) return;
       unlockSets(t[i], true).then(ok=>{ if(!ok) next(i+1); });
