@@ -159,7 +159,7 @@ var FIGS = (function () {
       s += t(326, 60, '그림 채우기 · 투명도', { size: 13, c: C.sub }) + t(326, 78, '부드러운 가장자리', { size: 13, c: C.sub });
       s += callout(214, 150, 326, 124, '워드아트', { a: 's', b: 1, size: 15, c: C.purple, tc: C.purple, ans: true });
       s += t(326, 144, '변환 · 텍스트 반사', { size: 13, c: C.sub, ans: true });
-      s += callout(284, 196, 326, 190, '로고', { a: 's', b: 1, size: 15, c: C.blue, tc: C.blue });
+      s += callout(316, 196, 326, 190, '로고', { a: 's', b: 1, size: 15, c: C.blue, tc: C.blue });
       s += t(326, 210, '회색 → 투명한 색', { size: 13, c: C.sub });
       s += t(14, 238, '표지에는 마스터의 제목 · 로고 · 번호가 없어야 한다', { size: 14, c: C.red });
       return F.svg(480, 254, s);
